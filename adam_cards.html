@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ADAM Flashcard Quest – ILR</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 min-h-screen flex items-center justify-center p-6">
+  <div class="w-full max-w-3xl space-y-6">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="text-3xl font-bold tracking-tight">
+        ADAM Flashcard Quest — <span id="langTitle">Spanish</span> ILR
+      </h1>
+      <div class="flex items-center gap-3">
+        <label class="text-sm text-slate-600" for="langSelect">Language</label>
+        <select id="langSelect" class="border rounded-xl px-3 py-2 text-sm">
+          <option value="es" selected>Spanish (ES)</option>
+          <option value="fr">French (FR)</option>
+          <option value="it">Italian (IT)</option>
+          <option value="de">German (DE)</option>
+        </select>
+        <button id="resetBtn" class="px-3 py-2 rounded-xl bg-red-600 text-white text-sm hover:bg-red-700">Reset</button>
+      </div>
+    </header>
+
+    <!-- Stats / Gamification (placeholder UI only) -->
+    <section class="grid md:grid-cols-3 gap-4">
+      <div class="rounded-2xl bg-white shadow p-4 text-center">
+        <div class="text-sm text-slate-500">Level</div>
+        <div id="level" class="text-3xl font-semibold">1</div>
+        <div id="nextLevel" class="mt-2 text-sm">100 XP to next level</div>
+      </div>
+      <div class="rounded-2xl bg-white shadow p-4 text-center">
+        <div class="text-sm text-slate-500">Total XP</div>
+        <div id="xp" class="text-3xl font-semibold">0</div>
+        <div class="mt-2 text-xs text-slate-500">+10 per flashcard (demo)</div>
+      </div>
+      <div class="rounded-2xl bg-white shadow p-4 text-center">
+        <div class="text-sm text-slate-500">Streak</div>
+        <div id="streak" class="text-3xl font-semibold">0 days</div>
+        <div class="mt-2 text-xs text-slate-500">First session/day keeps streak</div>
+      </div>
+    </section>
+
+    <!-- Flashcard Viewer -->
+    <section class="rounded-2xl bg-white shadow p-6 text-center">
+      <div class="mb-4 flex items-center justify-between flex-wrap gap-3">
+        <h2 class="text-xl font-semibold">ILR Flashcards</h2>
+        <div class="flex items-center gap-2 text-sm">
+          <span id="progressText">0 / 0</span>
+          <div class="w-40 bg-slate-100 rounded-full h-2 overflow-hidden">
+            <div id="progressBar" class="h-2 bg-emerald-500 w-0"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="flashcard" class="rounded-xl border p-8 bg-slate-100 text-xl font-medium select-none">
+        Select a language to begin
+      </div>
+
+      <div class="mt-6 flex justify-center gap-4">
+        <button id="showAnswerBtn" class="px-4 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700" disabled>Show Answer</button>
+        <button id="nextBtn" class="px-4 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700" disabled>Next</button>
+      </div>
+
+      <!-- Pronunciation: record & playback -->
+      <div class="mt-4 flex items-center justify-center gap-3">
+        <button id="recordBtn" class="px-4 py-2 rounded-xl bg-rose-600 text-white hover:bg-rose-700" disabled>Record Pronunciation</button>
+        <button id="playBtn" class="px-4 py-2 rounded-xl bg-slate-600 text-white hover:bg-slate-700" disabled>Play Recording</button>
+      </div>
+    </section>
+
+    <!-- Quests (lightweight demo) -->
+    <section class="rounded-2xl bg-white shadow p-6">
+      <h3 class="text-lg font-semibold mb-3">Quests</h3>
+      <div class="grid md:grid-cols-2 gap-3">
+        <div class="rounded-xl border p-4 bg-white">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="font-medium">Complete 5 cards</div>
+              <div class="text-xs text-slate-500">Reward: 20 XP</div>
+            </div>
+            <button class="px-3 py-1 rounded-full text-sm bg-slate-100">Set Active</button>
+          </div>
+        </div>
+        <div class="rounded-xl border p-4 bg-white">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="font-medium">3-day streak</div>
+              <div class="text-xs text-slate-500">Reward: 30 XP</div>
+            </div>
+            <button class="px-3 py-1 rounded-full text-sm bg-slate-100">Set Active</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // --- Demo decks (swap these with ADAM JSON later) ---
+    const DECKS = {
+      es: [
+        { q: "Translate: 'Good morning'", a: "Buenos días" },
+        { q: "Translate: 'How are you?'", a: "¿Cómo estás?" },
+        { q: "Translate: 'I would like a coffee'", a: "Quisiera un café" },
+        { q: "Translate: 'Where is the train station?'", a: "¿Dónde está la estación de tren?" },
+        { q: "Translate: 'Can you help me?'", a: "¿Puede ayudarme?" },
+      ],
+      fr: [
+        { q: "Translate: 'Good morning'", a: "Bonjour" },
+        { q: "Translate: 'How are you?'", a: "Comment ça va ?" },
+        { q: "Translate: 'I would like a coffee'", a: "Je voudrais un café" },
+        { q: "Translate: 'Where is the train station?'", a: "Où est la gare ?" },
+        { q: "Translate: 'Can you help me?'", a: "Pouvez-vous m'aider ?" },
+      ],
+      it: [
+        { q: "Translate: 'Good morning'", a: "Buongiorno" },
+        { q: "Translate: 'How are you?'", a: "Come stai?" },
+        { q: "Translate: 'I would like a coffee'", a: "Vorrei un caffè" },
+        { q: "Translate: 'Where is the train station?'", a: "Dov'è la stazione?" },
+        { q: "Translate: 'Can you help me?'", a: "Può aiutarmi?" },
+      ],
+      de: [
+        { q: "Translate: 'Good morning'", a: "Guten Morgen" },
+        { q: "Translate: 'How are you?'", a: "Wie geht's?" },
+        { q: "Translate: 'I would like a coffee'", a: "Ich hätte gern einen Kaffee" },
+        { q: "Translate: 'Where is the train station?'", a: "Wo ist der Bahnhof?" },
+        { q: "Translate: 'Can you help me?'", a: "Können Sie mir helfen?" },
+      ],
+    };
+
+    // --- Simple state ---
+    let currentLang = "es";
+    let cards = [];
+    let idx = 0;
+    let showingAnswer = false;
+    let mediaRecorder;
+    let audioChunks = [];
+    let audioURL;
+
+    // --- UI els ---
+    const langSelect = document.getElementById("langSelect");
+    const langTitle  = document.getElementById("langTitle");
+    const cardEl     = document.getElementById("flashcard");
+    const showBtn    = document.getElementById("showAnswerBtn");
+    const nextBtn    = document.getElementById("nextBtn");
+    const recBtn     = document.getElementById("recordBtn");
+    const playBtn    = document.getElementById("playBtn");
+    const progressText = document.getElementById("progressText");
+    const progressBar  = document.getElementById("progressBar");
+    const resetBtn     = document.getElementById("resetBtn");
+
+    // --- Helpers ---
+    function setEnabled(enabled) {
+      [showBtn, nextBtn, recBtn].forEach(b => b.disabled = !enabled);
+      if (!enabled) playBtn.disabled = true;
+    }
+
+    function renderProgress() {
+      progressText.textContent = `${cards.length ? (idx + 1) : 0} / ${cards.length}`;
+      const pct = cards.length ? Math.round(((idx + 1) / cards.length) * 100) : 0;
+      progressBar.style.width = pct + "%";
+    }
+
+    function renderCard() {
+      if (!cards.length) {
+        cardEl.textContent = "No cards in this deck.";
+        setEnabled(false);
+        renderProgress();
+        return;
+      }
+      showingAnswer = false;
+      cardEl.textContent = cards[idx].q;
+      setEnabled(true);
+      renderProgress();
+      // clear per-card recording UI
+      playBtn.disabled = true;
+      audioURL = null;
+    }
+
+    function loadLanguage(lang) {
+      currentLang = lang;
+      cards = (DECKS[lang] || []).slice(); // shallow copy
+      idx = 0;
+      langTitle.textContent = langName(lang);
+      renderCard();
+    }
+
+    function langName(code) {
+      switch (code) {
+        case "es": return "Spanish";
+        case "fr": return "French";
+        case "it": return "Italian";
+        case "de": return "German";
+        default: return code.toUpperCase();
+      }
+    }
+
+    // --- Events ---
+    langSelect.addEventListener("change", (e) => {
+      loadLanguage(e.target.value);
+    });
+
+    showBtn.addEventListener("click", () => {
+      if (!cards.length) return;
+      if (!showingAnswer) {
+        cardEl.textContent = cards[idx].a;
+        showingAnswer = true;
+      } else {
+        cardEl.textContent = cards[idx].q;
+        showingAnswer = false;
+      }
+    });
+
+    nextBtn.addEventListener("click", () => {
+      if (!cards.length) return;
+      idx = (idx + 1) % cards.length;
+      renderCard();
+    });
+
+    // Recording setup (per-card; not persisted in this demo)
+    recBtn.addEventListener("click", async () => {
+      if (!mediaRecorder || mediaRecorder.state === "inactive") {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+        mediaRecorder.addEventListener("dataavailable", (ev) => audioChunks.push(ev.data));
+        mediaRecorder.addEventListener("stop", () => {
+          const audioBlob = new Blob(audioChunks, { type: "audio/webm" });
+          audioURL = URL.createObjectURL(audioBlob);
+          playBtn.disabled = false;
+        });
+        mediaRecorder.start();
+        recBtn.textContent = "Stop Recording";
+      } else if (mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        recBtn.textContent = "Record Pronunciation";
+      }
+    });
+
+    playBtn.addEventListener("click", () => {
+      if (audioURL) new Audio(audioURL).play();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      // demo reset: jump to first card and clear recording
+      idx = 0;
+      audioURL = null;
+      playBtn.disabled = true;
+      renderCard();
+    });
+
+    // --- Init (default Spanish) ---
+    loadLanguage("es");
+  </script>
+</body>
+</html>
